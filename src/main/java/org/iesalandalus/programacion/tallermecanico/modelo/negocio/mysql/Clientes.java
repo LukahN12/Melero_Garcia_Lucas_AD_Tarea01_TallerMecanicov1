@@ -85,7 +85,9 @@ public class Clientes implements IClientes {
 
     @Override
     public Cliente modificar(Cliente cliente, String nombre, String telefono) throws TallerMecanicoExcepcion {
-        String sql = "UPDATE clientes set nombre " + nombre + " telefono " + telefono + "  where dni = " + cliente.getDni();
+        String sql = "UPDATE clientes SET nombre = '" + nombre +
+                "', telefono = '" + telefono +
+                "' WHERE dni = '" + cliente.getDni() + "'";
         try {
             System.out.println("Sentencia: " + sql);
             Statement sentencia = conexion.createStatement();
@@ -97,23 +99,7 @@ public class Clientes implements IClientes {
             System.out.println(e.getMessage());
         }
 
-        String sql2 = "SELECT * From cliente where dni = " + cliente.getDni();
-        Cliente resultadoCliente = null;
-        try {
-            PreparedStatement sentencia = (PreparedStatement) conexion.prepareStatement(sql2);
-
-            sentencia.setInt(1, 10);
-            ResultSet resultado = sentencia.executeQuery();
-            while (resultado.next()) {
-               resultadoCliente = Cliente.get(resultado.getString(2));
-            }
-            resultado.close();
-
-            sentencia.close();
-        } catch (SQLException e) {
-
-            System.out.println(e.getMessage());
-        }
+        Cliente resultadoCliente = Clientes.getInstancia().buscar(cliente);
 
         return resultadoCliente;
     }
@@ -150,11 +136,11 @@ public class Clientes implements IClientes {
         if (buscar(cliente) == null) {
             System.out.println("El departamento a borrar no existe: " + cliente.getDni());
         } else {
-                String sql = "DELETE from clientes where dni = " + cliente.getDni();
+                String sql = "DELETE from clientes WHERE dni = ?";
                 try {
-                    System.out.println("Sentencia: " + sql);
-                    Statement sentencia = conexion.createStatement();
-                    int filas = sentencia.executeUpdate(sql);
+                    PreparedStatement sentencia = conexion.prepareStatement(sql);
+                    sentencia.setString(1,cliente.getDni());
+                    int filas = sentencia.executeUpdate();
                     sentencia.close();
                     System.out.println("Borrado:" + filas);
                 } catch (SQLException e) {

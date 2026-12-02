@@ -114,11 +114,12 @@ public class Vehiculos implements IVehiculos {
         if (buscar(vehiculo) == null) {
             System.out.println("El vehiculo a borrar no existe: " + vehiculo.matricula());
         } else {
-            String sql = "DELETE from vehiculos where matricula = " + vehiculo.matricula();
+            String sql = "DELETE from vehiculos WHERE matricula = ?";
             try {
                 System.out.println("Sentencia: " + sql);
-                Statement sentencia = conexion.createStatement();
-                int filas = sentencia.executeUpdate(sql);
+                PreparedStatement sentencia = conexion.prepareStatement(sql);
+                sentencia.setString(1,vehiculo.matricula());
+                int filas = sentencia.executeUpdate();
                 sentencia.close();
                 System.out.println("Borrado:" + filas);
             } catch (SQLException e) {
