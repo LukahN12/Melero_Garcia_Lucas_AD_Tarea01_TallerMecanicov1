@@ -1,16 +1,10 @@
 package org.iesalandalus.programacion.tallermecanico.modelo.negocio.mysql;
 
 import org.iesalandalus.programacion.tallermecanico.modelo.TallerMecanicoExcepcion;
-import org.iesalandalus.programacion.tallermecanico.modelo.dominio.Cliente;
-import org.iesalandalus.programacion.tallermecanico.modelo.dominio.TipoTrabajo;
-import org.iesalandalus.programacion.tallermecanico.modelo.dominio.Trabajo;
-import org.iesalandalus.programacion.tallermecanico.modelo.dominio.Vehiculo;
+import org.iesalandalus.programacion.tallermecanico.modelo.dominio.*;
 import org.iesalandalus.programacion.tallermecanico.modelo.negocio.ITrabajos;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,12 +41,61 @@ public class Trabajos implements ITrabajos {
         }
 
         List<Trabajo> listaTrabajo = new ArrayList<>();
-        String sql = "SELECT * FROM trabajo";
+        String sql = "SELECT * FROM trabajos";
 
         try {
+            assert conexion != null;
             Statement sentencia = conexion.createStatement();
             ResultSet resultado = sentencia.executeQuery(sql);
             while (resultado.next()) {
+                String tipo = resultado.getString("tipo");
+                if (tipo.equals("Revisión")){
+                    Trabajo trabajo = new Revision(
+                            resultado.getObject("Cliente",Cliente.class),
+                            resultado.getObject("Vehiculo",Vehiculo.class),
+                            resultado.getDate("fechaInicio").toLocalDate());
+                } else if (tipo.equals("Mecánico")) {
+                    Trabajo trabajo = new Mecanico(
+                            resultado.getObject("Cliente",Cliente.class),
+                            resultado.getObject("Vehiculo",Vehiculo.class),
+                            resultado.getDate("fechaInicio").toLocalDate());
+                }
+            }
+            resultado.close();
+            sentencia.close();
+        } catch (SQLException e) {
+            System.out.println(e.getMessage());
+        }
+
+        return listaTrabajo;
+    }
+
+    @Override
+    public List<Trabajo> get(Cliente cliente) {
+        if (conexion == null){
+            System.out.println("ES NULA!");
+        }
+
+        List<Trabajo> listaTrabajo = new ArrayList<>();
+        String sql = "SELECT * FROM trabajo WHERE dni = ?";
+
+        try {
+            PreparedStatement sentencia = conexion.prepareStatement(sql);
+            sentencia.setString(1, cliente.getDni());
+            ResultSet resultado = sentencia.executeQuery();
+            while (resultado.next()) {
+                String tipo = resultado.getString("tipo");
+                if (tipo.equals("Revisión")){
+                    Trabajo trabajo = new Revision(
+                            resultado.getObject("Cliente",Cliente.class),
+                            resultado.getObject("Vehiculo",Vehiculo.class),
+                            resultado.getDate("fechaInicio").toLocalDate());
+                } else if (tipo.equals("Mecánico")) {
+                    Trabajo trabajo = new Mecanico(
+                            resultado.getObject("Cliente",Cliente.class),
+                            resultado.getObject("Vehiculo",Vehiculo.class),
+                            resultado.getDate("fechaInicio").toLocalDate());
+                }
             }
             resultado.close();
             sentencia.close();
@@ -65,13 +108,41 @@ public class Trabajos implements ITrabajos {
     }
 
     @Override
-    public List<Trabajo> get(Cliente cliente) {
-        return List.of();
-    }
-
-    @Override
     public List<Trabajo> get(Vehiculo vehiculo) {
-        return List.of();
+        if (conexion == null){
+            System.out.println("ES NULA!");
+        }
+
+        List<Trabajo> listaTrabajo = new ArrayList<>();
+        String sql = "SELECT * FROM trabajo WHERE matricula = ?";
+
+        try {
+            assert conexion != null;
+            PreparedStatement sentencia = conexion.prepareStatement(sql);
+            sentencia.setString(1, vehiculo.matricula());
+            ResultSet resultado = sentencia.executeQuery();
+            while (resultado.next()) {
+                String tipo = resultado.getString("tipo");
+                if (tipo.equals("Revisión")){
+                    Trabajo trabajo = new Revision(
+                            resultado.getObject("Cliente",Cliente.class),
+                            resultado.getObject("Vehiculo",Vehiculo.class),
+                            resultado.getDate("fechaInicio").toLocalDate());
+                } else if (tipo.equals("Mecánico")) {
+                    Trabajo trabajo = new Mecanico(
+                            resultado.getObject("Cliente",Cliente.class),
+                            resultado.getObject("Vehiculo",Vehiculo.class),
+                            resultado.getDate("fechaInicio").toLocalDate());
+                }
+            }
+            resultado.close();
+            sentencia.close();
+        }
+        catch (SQLException e) {
+            System.out.println(e.getMessage());
+        }
+
+        return listaTrabajo;
     }
 
     @Override
@@ -81,7 +152,24 @@ public class Trabajos implements ITrabajos {
 
     @Override
     public void insertar(Trabajo trabajo) throws TallerMecanicoExcepcion {
+        if (buscar(trabajo) != null) {
+            System.out.println("El trabajo a insertar existe para el cliente: " + Trabajo.));
+        } else {
+            String sql = "INSERT INTO Trabajo (cliente,vehiculo,fechaInicio,fechaFin,tipo,horas,precioMaterial) VALUES (?, ?, ?, ?, ?, ?, ?)";
+            try {
+                System.out.println("Sentencia: " + sql);
+                PreparedStatement sentencia = conexion.prepareStatement(sql);
+                sentencia.setString(1, vehiculo.marca());
+                sentencia.setString(2, vehiculo.matricula());
+                sentencia.setString(3, vehiculo.modelo());
+                int filas = sentencia.executeUpdate();
+                System.out.println("Insertado:" + filas);
+                sentencia.close();
+            } catch (SQLException e) {
 
+                System.out.println(e.getMessage());
+            }
+        }
     }
 
     @Override
@@ -106,6 +194,19 @@ public class Trabajos implements ITrabajos {
 
     @Override
     public void borrar(Trabajo trabajo) throws TallerMecanicoExcepcion {
-
+        if (buscar(trabajo) == null) {
+            System.out.println("El trabajo a borrar no existe, revisa los trabajo del cliente: " + trabajo.getCliente().getDni());
+        } else {
+            String sql = "DELETE from vehiculos where matricula = ";
+            try {
+                System.out.println("Sentencia: " + sql);
+                Statement sentencia = conexion.createStatement();
+                int filas = sentencia.executeUpdate(sql);
+                sentencia.close();
+                System.out.println("Borrado:" + filas);
+            } catch (SQLException e) {
+                System.out.println(e.getMessage());
+            }
+        }
     }
 }

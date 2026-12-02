@@ -46,9 +46,9 @@ public class Vehiculos implements IVehiculos {
             Statement sentencia = conexion.createStatement();
             ResultSet resultado = sentencia.executeQuery(sql);
             while (resultado.next()) {
-                Vehiculo vehiculo = new Vehiculo(resultado.getString("nombre"),
-                        resultado.getString("dni"),
-                        resultado.getString("telefono"));
+                Vehiculo vehiculo = new Vehiculo(resultado.getString("marca"),
+                        resultado.getString("modelo"),
+                        resultado.getString("matricula"));
                 listaVehiculos.add(vehiculo);
             }
             resultado.close();
@@ -66,13 +66,13 @@ public class Vehiculos implements IVehiculos {
         if (buscar(vehiculo) != null) {
             System.out.println("El vehiculo a insertar existe: " + vehiculo.matricula());
         } else {
-            String sql = "INSERT INTO vehiculos (marca,matricula,modelo) VALUES (?, ?, ?)";
+            String sql = "INSERT INTO vehiculos (marca,modelo,matricula) VALUES (?, ?, ?)";
             try {
                 System.out.println("Sentencia: " + sql);
                 PreparedStatement sentencia = conexion.prepareStatement(sql);
                 sentencia.setString(1, vehiculo.marca());
-                sentencia.setString(2, vehiculo.matricula());
-                sentencia.setString(3, vehiculo.modelo());
+                sentencia.setString(2, vehiculo.modelo());
+                sentencia.setString(3, vehiculo.matricula());
                 int filas = sentencia.executeUpdate();
                 System.out.println("Insertado:" + filas);
                 sentencia.close();
@@ -96,8 +96,8 @@ public class Vehiculos implements IVehiculos {
                 ResultSet resultado = sentencia.executeQuery();
                 while (resultado.next()) {
                     buscado = new Vehiculo(resultado.getString("marca"),
-                            resultado.getString("matricula"),
-                            resultado.getString("modelo"));
+                            resultado.getString("modelo"),
+                            resultado.getString("matricula"));
                 }
                 resultado.close();
 
