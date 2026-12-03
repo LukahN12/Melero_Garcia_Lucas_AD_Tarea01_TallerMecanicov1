@@ -8,6 +8,7 @@ import java.sql.*;
 import java.sql.Date;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class Trabajos implements ITrabajos {
     private static Trabajos instancia;
@@ -90,13 +91,11 @@ public class Trabajos implements ITrabajos {
     @Override
     public List<Trabajo> get(Cliente cliente) {
         Objects.requireNonNull(cliente,"El cliente no puede ser nulo.");
-        List<Trabajo> trabajosCliente = new ArrayList<>();
+        List<Trabajo> trabajosCliente;
         List<Trabajo> trabajos = get();
-        for (Trabajo trabajo : trabajos) {
-            if (trabajo.getVehiculo().equals(cliente)) {
-                trabajosCliente.add(trabajo);
-            }
-        }
+        trabajosCliente = trabajos.stream()
+                .filter(trabajo -> trabajo.getCliente().equals(cliente))
+                .collect(Collectors.toList());
         return trabajosCliente;
     }
 

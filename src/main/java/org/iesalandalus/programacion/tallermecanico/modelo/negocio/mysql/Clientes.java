@@ -62,7 +62,6 @@ public class Clientes implements IClientes {
     @Override
     public void insertar(Cliente cliente) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(cliente,"El cliente a insertar NO puede ser nulo");
-        int cantidad = 0;
         if (buscar(cliente) != null) {
             System.out.println("El cliente a insertar existe: " + cliente.getDni());
         } else {
