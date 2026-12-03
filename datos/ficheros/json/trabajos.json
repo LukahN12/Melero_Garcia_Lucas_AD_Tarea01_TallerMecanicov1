@@ -12,4 +12,18 @@
   },
   "fechaInicio" : "2025-11-01",
   "horas" : 24
+}, {
+  "tipo" : "Revision",
+  "cliente" : {
+    "nombre" : "Pepe",
+    "dni" : "95170685C",
+    "telefono" : "123456789"
+  },
+  "vehiculo" : {
+    "marca" : "Scania",
+    "modelo" : "Citywide",
+    "matricula" : "1234BCD"
+  },
+  "fechaInicio" : "2026-12-02",
+  "horas" : 0
 } ]

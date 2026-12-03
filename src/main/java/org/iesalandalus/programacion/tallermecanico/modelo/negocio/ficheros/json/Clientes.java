@@ -93,46 +93,17 @@ public class Clientes implements IClientes {
 
     @Override
     public Cliente modificar(Cliente cliente, String nombre, String telefono) throws TallerMecanicoExcepcion {
-        Objects.requireNonNull(cliente, "El cliente no puede ser nulo");
-        Objects.requireNonNull(nombre, "El nombre no puede ser nulo");
-        Objects.requireNonNull(telefono, "El telefono no puede ser nulo");
-        try
-        {
-            // Leer el JSON como una lista de objetos Empleado
-            List<Cliente> listaEmpleados = mapper.readValue(jsonFile, new TypeReference<>() {});
-
-            // ---- MODIFICAR UN CLIENTE - Nombre --
-            for (Cliente cliente1 : listaEmpleados) {
-                if (Objects.equals(cliente1.getDni(), cliente.getDni())) {
-                    cliente.setNombre(nombre);
-                }
-            }
-
-            // ---- MODIFICAR UN CLIENTE - Telefono --
-            for (Cliente cliente1 : listaEmpleados) {
-                if (Objects.equals(cliente1.getDni(), cliente.getDni())) {
-                    cliente.setTelefono(telefono);
-                }
-            }
-
-            mapper.writerWithDefaultPrettyPrinter().writeValue(jsonFile, listaEmpleados);
+        Objects.requireNonNull(cliente, "No se puede modificar un cliente nulo.");
+        List<Cliente> lista = leer();
+        Cliente cliente1 = buscar(cliente);
+        if (cliente1 != null) {
+            cliente1.setNombre(nombre);
+            cliente1.setTelefono(telefono);
+            escribir(lista);
+        } else {
+            throw new TallerMecanicoExcepcion("No existe ningún cliente con ese DNI.");
         }
-        catch (StreamReadException | StreamWriteException e)
-        {
-            System.out.println(" ERROR: El fichero json " + jsonFile.getName() + " presenta errores de sintaxis");
-            System.out.println(e.getMessage());
-        }
-        catch(DatabindException e)
-        {
-            System.out.println("ERROR: El fichero json " + jsonFile.getName() + " presenta errores relacionados con el mapeo.");
-            System.out.println(e.getMessage());
-        }
-        catch (IOException e)
-        {
-            System.out.println(" ERROR de entrada/salida en el fichero " + jsonFile.getName() );
-            System.out.println(e.getMessage());
-        }
-        return cliente;
+        return cliente1;
     }
 
     @Override

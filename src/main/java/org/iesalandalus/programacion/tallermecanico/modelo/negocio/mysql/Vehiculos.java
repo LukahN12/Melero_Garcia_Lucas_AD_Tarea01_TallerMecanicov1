@@ -8,6 +8,7 @@ import org.iesalandalus.programacion.tallermecanico.modelo.negocio.IVehiculos;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class Vehiculos implements IVehiculos {
     private static Vehiculos instancia;
@@ -35,16 +36,13 @@ public class Vehiculos implements IVehiculos {
 
     @Override
     public List<Vehiculo> get() {
-        if (conexion == null){
-            System.out.println("ES NULA!");
-        }
-
+        Objects.requireNonNull(conexion,"La conexion no puede ser nula al obtener los vehiculos");
         List<Vehiculo> listaVehiculos = new ArrayList<>();
         String sql = "SELECT * FROM vehiculos";
 
         try {
-            Statement sentencia = conexion.createStatement();
-            ResultSet resultado = sentencia.executeQuery(sql);
+            PreparedStatement sentencia = conexion.prepareStatement(sql);
+            ResultSet resultado = sentencia.executeQuery();
             while (resultado.next()) {
                 Vehiculo vehiculo = new Vehiculo(resultado.getString("marca"),
                         resultado.getString("modelo"),
@@ -63,6 +61,7 @@ public class Vehiculos implements IVehiculos {
 
     @Override
     public void insertar(Vehiculo vehiculo) throws TallerMecanicoExcepcion {
+        Objects.requireNonNull(vehiculo,"El vehiculo a insertar no debe ser nulo");
         if (buscar(vehiculo) != null) {
             System.out.println("El vehiculo a insertar existe: " + vehiculo.matricula());
         } else {
@@ -85,46 +84,40 @@ public class Vehiculos implements IVehiculos {
 
     @Override
     public Vehiculo buscar(Vehiculo vehiculo) {
+        Objects.requireNonNull(vehiculo,"El vehiculo a buscar no debe ser nulo");
         Vehiculo buscado = null;
-        if (vehiculo == null) {
-            System.out.println("No se puede buscar un vehiculo nulo");
-        } else {
-            String sql = "SELECT * FROM vehiculos WHERE matricula = ?" ;
-            try {
-                PreparedStatement sentencia = conexion.prepareStatement(sql);
-                sentencia.setString(1,vehiculo.matricula());
-                ResultSet resultado = sentencia.executeQuery();
-                while (resultado.next()) {
-                    buscado = new Vehiculo(resultado.getString("marca"),
-                            resultado.getString("modelo"),
-                            resultado.getString("matricula"));
-                }
+        String sql = "SELECT * FROM vehiculos WHERE matricula = ?" ;
+        try {
+            PreparedStatement sentencia = conexion.prepareStatement(sql);
+            sentencia.setString(1,vehiculo.matricula());
+            ResultSet resultado = sentencia.executeQuery();
+            while (resultado.next()) {
+                buscado = new Vehiculo(resultado.getString("marca"),
+                        resultado.getString("modelo"),
+                        resultado.getString("matricula"));
+            }
                 resultado.close();
-
                 sentencia.close();
             } catch (SQLException e) {
                 System.out.println(e.getMessage());
             }
-        }
+
         return buscado;
     }
 
     @Override
     public void borrar(Vehiculo vehiculo) throws TallerMecanicoExcepcion {
-        if (buscar(vehiculo) == null) {
-            System.out.println("El vehiculo a borrar no existe: " + vehiculo.matricula());
-        } else {
-            String sql = "DELETE from vehiculos WHERE matricula = ?";
-            try {
-                System.out.println("Sentencia: " + sql);
-                PreparedStatement sentencia = conexion.prepareStatement(sql);
-                sentencia.setString(1,vehiculo.matricula());
-                int filas = sentencia.executeUpdate();
-                sentencia.close();
-                System.out.println("Borrado:" + filas);
-            } catch (SQLException e) {
-                System.out.println(e.getMessage());
-            }
+        Objects.requireNonNull(vehiculo,"El vehiculo a borrar no debe ser nulo");
+        String sql = "DELETE from vehiculos WHERE matricula = ?";
+        try {
+            System.out.println("Sentencia: " + sql);
+            PreparedStatement sentencia = conexion.prepareStatement(sql);
+            sentencia.setString(1,vehiculo.matricula());
+            int filas = sentencia.executeUpdate();
+            sentencia.close();
+            System.out.println("Borrado:" + filas);
+        } catch (SQLException e) {
+            System.out.println(e.getMessage());
         }
     }
 }

@@ -7,6 +7,7 @@ import org.iesalandalus.programacion.tallermecanico.modelo.negocio.IClientes;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class Clientes implements IClientes {
     private static Clientes instancia;
@@ -34,16 +35,14 @@ public class Clientes implements IClientes {
 
     @Override
     public List<Cliente> get() {
-        if (conexion == null){
-            System.out.println("ES NULA!");
-        }
+        Objects.requireNonNull(conexion,"Para poder conseguir los clientes la conexion no debe ser nula");
 
         List<Cliente> listaClientes = new ArrayList<>();
         String sql = "SELECT * FROM clientes";
 
         try {
-            Statement sentencia = conexion.createStatement();
-            ResultSet resultado = sentencia.executeQuery(sql);
+            PreparedStatement sentencia = conexion.prepareStatement(sql);
+            ResultSet resultado = sentencia.executeQuery();
             while (resultado.next()) {
                 Cliente cliente = new Cliente(resultado.getString("nombre"),
                         resultado.getString("dni"),
@@ -54,7 +53,7 @@ public class Clientes implements IClientes {
             sentencia.close();
         }
         catch (SQLException e) {
-            System.out.println(e.getMessage());
+            System.out.println("ERROR MySQL: " + e.getMessage());
         }
 
         return listaClientes;
@@ -62,6 +61,7 @@ public class Clientes implements IClientes {
 
     @Override
     public void insertar(Cliente cliente) throws TallerMecanicoExcepcion {
+        Objects.requireNonNull(cliente,"El cliente a insertar NO puede ser nulo");
         int cantidad = 0;
         if (buscar(cliente) != null) {
             System.out.println("El cliente a insertar existe: " + cliente.getDni());
@@ -85,67 +85,76 @@ public class Clientes implements IClientes {
 
     @Override
     public Cliente modificar(Cliente cliente, String nombre, String telefono) throws TallerMecanicoExcepcion {
-        String sql = "UPDATE clientes SET nombre = '" + nombre +
-                "', telefono = '" + telefono +
-                "' WHERE dni = '" + cliente.getDni() + "'";
-        try {
-            System.out.println("Sentencia: " + sql);
-            Statement sentencia = conexion.createStatement();
-            int filas = sentencia.executeUpdate(sql);
-            System.out.println("Actualizados:" + filas);
-            sentencia.close();
-        } catch (SQLException e) {
-
-            System.out.println(e.getMessage());
+        Objects.requireNonNull(cliente,"El cliente a modificar no debe ser nulo");
+        Cliente ClienteBuscado = buscar(cliente);
+        if (ClienteBuscado == null) {
+            throw new TallerMecanicoExcepcion("No existe ningún cliente con ese DNI.");
         }
 
-        Cliente resultadoCliente = Clientes.getInstancia().buscar(cliente);
+        String nombreFinal;
+        String telefonoFinal;
 
-        return resultadoCliente;
+        if (nombre == null || nombre.isBlank()){
+            nombreFinal = ClienteBuscado.getNombre();
+        } else {
+            nombreFinal = nombre;
+        }
+
+        if (telefono == null || telefono.isBlank()){
+            telefonoFinal = ClienteBuscado.getTelefono();
+        } else {
+            telefonoFinal = telefono;
+        }
+
+        String consultaSQL = "UPDATE clientes SET nombre = ?, telefono = ? WHERE dni = ?";
+        try {
+            PreparedStatement sentencia = conexion.prepareStatement(consultaSQL);
+            sentencia.setString(1, nombreFinal);
+            sentencia.setString(2, telefonoFinal);
+            sentencia.setString(3, ClienteBuscado.getDni());
+            sentencia.executeUpdate();
+            sentencia.close();
+        } catch (SQLException e) {
+            System.out.println("ERROR MySQL: " + e.getMessage());
+        }
+        return buscar(ClienteBuscado);
     }
 
     @Override
     public Cliente buscar(Cliente cliente) {
-
+        Objects.requireNonNull(cliente,"El cliente a buscar no puede ser nulo");
         Cliente buscado = null;
-        if (cliente == null) {
-            System.out.println("No se puede buscar un cliente nulo");
-        } else {
-            String sql = "SELECT * FROM clientes WHERE dni = ?" ;
-            try {
-                PreparedStatement sentencia = conexion.prepareStatement(sql);
-                sentencia.setString(1,cliente.getDni());
-                ResultSet resultado = sentencia.executeQuery();
-                while (resultado.next()) {
-                    buscado = new Cliente(resultado.getString("nombre"),
-                            resultado.getString("dni"),
-                            resultado.getString("telefono"));
-                }
-                resultado.close();
-
-                sentencia.close();
-            } catch (SQLException e) {
-                System.out.println(e.getMessage());
+        String sql = "SELECT * FROM clientes WHERE dni = ?" ;
+        try {
+            PreparedStatement sentencia = conexion.prepareStatement(sql);
+            sentencia.setString(1,cliente.getDni());
+            ResultSet resultado = sentencia.executeQuery();
+            while (resultado.next()) {
+                buscado = new Cliente(resultado.getString("nombre"),
+                        resultado.getString("dni"),
+                        resultado.getString("telefono"));
             }
+            resultado.close();
+            sentencia.close();
+        } catch (SQLException e) {
+            System.out.println("ERROR MySQL: " + e.getMessage());
         }
         return buscado;
     }
 
     @Override
     public void borrar(Cliente cliente) throws TallerMecanicoExcepcion {
-        if (buscar(cliente) == null) {
-            System.out.println("El departamento a borrar no existe: " + cliente.getDni());
-        } else {
-                String sql = "DELETE from clientes WHERE dni = ?";
-                try {
-                    PreparedStatement sentencia = conexion.prepareStatement(sql);
-                    sentencia.setString(1,cliente.getDni());
-                    int filas = sentencia.executeUpdate();
-                    sentencia.close();
-                    System.out.println("Borrado:" + filas);
-                } catch (SQLException e) {
-                    System.out.println(e.getMessage());
-                }
-            }
+        Objects.requireNonNull(cliente,"El cliente a borrar no puede ser nulo");
+        String sql = "DELETE from clientes WHERE dni = ?";
+        try {
+            PreparedStatement sentencia = conexion.prepareStatement(sql);
+            sentencia.setString(1,cliente.getDni());
+            int filas = sentencia.executeUpdate();
+            sentencia.close();
+            System.out.println("Borrado:" + filas);
+        } catch (SQLException e) {
+            System.out.println(e.getMessage());
         }
     }
+
+}
